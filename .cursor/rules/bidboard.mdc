@@ -1,0 +1,47 @@
+---
+description: Zero Bid Board engineering rules (always apply)
+alwaysApply: true
+---
+
+### Zero Bid Board: working rules for Cursor
+
+Read first: docs/bidboard/ (the Zero Bid Board spec), especially sections 12 to 21. Section 17 of the spec is binding.
+
+#### Before coding
+- Inspect the repo and match project-bridge conventions (layout, CI, Compose mocks, Copilot manifests, zero_blocks usage). The repo wins over the spec's proposed tree.
+- Work one ticket (BB-###) per branch and PR. Branch: bb/BB-###-slug. PR title: [BB-###] summary. List the FR ids (FR-XXX-NNN) and AC ids the PR satisfies.
+- Stop after each ticket with a summary. Do not chain tickets.
+
+#### Architecture
+- Foundation Zero Bridge module: slug bidboard, base_path /fz-bidboard, backend service `bidding` at /api/bidding/v1. Python FastAPI, uv, ruff (pinned RUFF_VERSION), pytest, alembic expand-contract only, zero_blocks for logging/OTel/auth/tenant context.
+- Frontend: React + TypeScript with @zero/ui, @zero/types, `@zero/auth-sdk`. No second component library.
+- Async: transactional outbox (event_outbox) to EventBridge; SQS to Fargate worker to Bedrock for AI. Emit only event names from spec section 13 (bid.* prefix), with tenant_id, entity_id, actor_id, occurred_at, schema_version in detail; every consumer queue has a DLQ.
+- Config from SSM /zero/{env}/bidding/KEY; secrets from Secrets Manager. /health/ready returns 503 when a hard dependency fails.
+- Zero Origin is a READ-ONLY feed and intelligence supplier through OriginClient (allowlist). Tenant data is never written to Origin, Attio, or Notion.
+
+#### Hard prohibitions
+- Never call or reference rfp_promote, project_promote, project_set_value, rfp_push, rfp_set_value, rfp_link_project, rfp_attach_document, store_*, contacts_upsert, public_records_push, or any Attio or Notion write, from any code path a customer tenant can reach (REST, MCP, workers, scripts).
+- Never hard-code tenant_id, schema names, or bucket prefixes. tenant_id comes only from the validated JWT via zero_blocks. Never accept tenant_id from request params, bodies, or headers.
+- Never store secrets in code, env files, SSM plain params, Dockerfiles, or logs. Secrets Manager + SSM only.
+- Never skip RLS or tenant isolation; never use BYPASSRLS, superuser, or table-owner connections in request handlers.
+- Never log pricing, amounts, document text, email bodies, tokens, magic link or webhook secrets.
+- Never edit/delete audit events or submission snapshots. Audit is append-only and hash-chained.
+- Never return different errors for not-found vs forbidden on tenant or share-grant scoped resources.
+- Never show sealed amounts before opened_at or evaluator scores before reveal.
+- Never let AI output change business data, submit, sign, send, or price without explicit human accept. Every AI output needs citation, confidence, "cannot find" handling, audit event.
+- Never use floats for money (Decimal + currency; numeric(14,2)). Never naive datetimes. Deadlines = timestamptz + IANA tz; Origin date-only deadlines set due_time_confirmed=false.
+- Never write unsourced statistics, vendor claims, or legal conclusions in UI copy, docs, or seed data. No em dashes. No disclaimer or hedge lines in product copy (section 10.14, XR-12).
+- Never make destructive migrations in the same release as the code change.
+
+#### Always
+- Authorization only through app/security/policy.py authorize(); pricing masking in the serializer layer.
+- Every new endpoint: roles, scopes, rate class, idempotency, pricing gating, emitted events, negative auth tests, OpenAPI regenerated.
+- Every new table: tenant_id (or bidboard_shared with RLS + share_grant), created_at, updated_at, created_by, indexes, isolation test.
+- Use zero_blocks logging with event names; add tenant_id to every metric, log, and span.
+- Tests: unit + integration with real Postgres and Redis in Docker Compose; RLS isolation, sealed-bid, gate, hash-chain, AI citation tests where relevant. Fakes behind interfaces for Origin, Bedrock, mail, SMS, FZ projects, Collaborate.
+- Accessibility: WCAG 2.2 AA, keyboard paths, no color-only meaning, extracted i18n strings, axe checks.
+- Persona is a lens: labels, tabs, columns, widgets from data maps served by GET /config/persona-lens. One schema, one app.
+- Field names and enum values come from spec section 5; endpoints from section 12; capabilities from section 15.2a.
+
+#### Definition of done
+Meets spec section 17.6 (tests green, ruff/tsc/ESLint/pip-audit/secret scan/Trivy clean, OpenAPI committed, expand-contract migration, audit events, docs updated).

@@ -1,0 +1,95 @@
+name: bidding-ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "services/bidding/**"
+      - "packages/zero_blocks_shim/**"
+      - ".github/workflows/bidding-ci.yml"
+  push:
+    branches: [main, "ticket/**", "bb/**"]
+    paths:
+      - "services/bidding/**"
+      - "packages/zero_blocks_shim/**"
+      - ".github/workflows/bidding-ci.yml"
+
+concurrency:
+  group: bidding-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    if: github.event.pull_request.draft == false || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'services/bidding/**'
+              - 'packages/zero_blocks_shim/**'
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bidding
+          POSTGRES_PASSWORD: bidding
+          POSTGRES_DB: bidding
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bidding -d bidding"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://bidding:bidding@localhost:5432/bidding
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-not-a-real-secret-32-bytes-min!!
+      JWT_AUDIENCE: bidding-ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Sync and lint
+        working-directory: services/bidding
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv sync --frozen --all-extras
+          uv run ruff check app tests
+          uv run ruff format --check app tests
+      - name: Unit and integration tests
+        working-directory: services/bidding
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run pytest -q
+      - name: Migration lint
+        working-directory: services/bidding
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run python scripts/lint_migrations.py
+      - name: Pip audit
+        working-directory: services/bidding
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv pip install pip-audit
+          uv run pip-audit

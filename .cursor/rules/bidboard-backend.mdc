@@ -1,0 +1,24 @@
+---
+description: Zero Bid Board backend layering and tenancy rules
+globs: services/bidding/**
+alwaysApply: false
+---
+
+### Bid Board backend (`services/bidding`)
+
+#### Layering (strict)
+- `api` calls `services` only; `services` call `repositories` and `domain`; `domain` is pure (no I/O, no FastAPI).
+- No SQL in `api`. No business rules in repositories.
+- Every repository method takes request `TenantContext` from `zero_blocks`; never accept raw `tenant_id` from callers.
+
+#### Migrations
+- Alembic expand-contract only: additive revisions first; contract (drop/rename/type narrow) only after code no longer reads old shape.
+- Never ship destructive migrations in the same release as the code change.
+- Hand-review SQL; parameterized queries only in app code.
+
+#### Types and money
+- `Decimal` + currency for money; timezone-aware UTC datetimes; `Deadline` type with IANA tz for deadlines.
+
+#### Security-sensitive code
+- Docstrings on public functions stating tenant and role assumptions.
+- Authorization only through `app/security/policy.py` `authorize()`.

@@ -1,0 +1,23 @@
+---
+description: Zero Bid Board frontend conventions
+globs: apps/bidboard-ui/**
+alwaysApply: false
+---
+
+### Bid Board frontend (`apps/bidboard-ui`)
+
+#### Platform UI
+- Use `@zero/ui` for generic components, `@zero/types`, `@zero/auth-sdk`, `@zero/logging`. No second component library.
+- Bid-specific components live under `src/components/` or feature folders only.
+
+#### Data and state
+- TanStack Query + generated API client from OpenAPI; do not compute money totals client-side as source of truth.
+- Optimistic updates only where API supports `If-Match` / ETags.
+
+#### Persona
+- Persona is data-driven via `src/personas/` maps (labels, tabs, columns, widgets). No scattered `if persona === '...'` in components.
+
+#### i18n and a11y
+- No user-facing literal strings in components; extract i18n keys.
+- WCAG 2.2 AA: keyboard paths, no color-only meaning, no unlabeled icon buttons.
+- vitest + Testing Library; axe per page; Playwright for flows.
