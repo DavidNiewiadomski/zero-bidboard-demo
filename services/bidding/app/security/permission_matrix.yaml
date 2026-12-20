@@ -1,0 +1,34 @@
+# Source for table-driven authorize() tests (spec §15.3 excerpt).
+roles:
+  - owner_admin
+  - precon_manager
+  - estimator
+  - coordinator
+  - observer
+
+resources:
+  opportunity:
+    read:
+      owner_admin: allow
+      precon_manager: allow
+      estimator: assigned_or_triage
+      coordinator: allow
+      observer: allow
+    create:
+      owner_admin: allow
+      precon_manager: allow
+      estimator: assigned
+      coordinator: allow
+      observer: deny
+    update:
+      owner_admin: allow
+      precon_manager: allow
+      estimator: assigned
+      coordinator: allow
+      observer: deny
+    delete:
+      owner_admin: allow
+      precon_manager: allow
+      estimator: deny
+      coordinator: deny
+      observer: deny
