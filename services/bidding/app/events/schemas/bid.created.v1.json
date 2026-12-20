@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "tenant_id",
+    "entity_id",
+    "actor_id",
+    "occurred_at",
+    "actor",
+    "trace_id",
+    "request_id",
+    "resource",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "event_id": { "type": "string" },
+    "event_type": { "const": "bid.created" },
+    "tenant_id": { "type": "string" },
+    "entity_id": { "type": "string" },
+    "actor_id": { "type": "string" },
+    "occurred_at": { "type": "string" },
+    "actor": { "type": "object" },
+    "trace_id": { "type": "string" },
+    "request_id": { "type": "string" },
+    "resource": { "type": "object" },
+    "payload": {
+      "type": "object",
+      "required": ["opportunity_id", "direction", "persona", "name", "stage"],
+      "properties": {
+        "opportunity_id": { "type": "string" },
+        "direction": { "type": "string" },
+        "persona": { "type": "string" },
+        "name": { "type": "string" },
+        "source_channel": { "type": "string" },
+        "stage": { "type": "string" },
+        "due_at": { "type": ["string", "null"] },
+        "due_tz": { "type": ["string", "null"] },
+        "due_time_confirmed": { "type": "boolean" },
+        "assigned_user_id": { "type": ["string", "null"] },
+        "parent_opportunity_id": { "type": ["string", "null"] },
+        "opportunity_group_id": { "type": ["string", "null"] },
+        "origin_rfp_id": { "type": ["string", "null"] },
+        "solicitation_id": { "type": ["string", "null"] },
+        "duplicate_of_candidate_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

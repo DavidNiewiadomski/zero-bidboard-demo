@@ -1,0 +1,48 @@
+{
+  "envelope_fields": {
+    "type": "object",
+    "required": [
+      "schema_version",
+      "event_id",
+      "event_type",
+      "tenant_id",
+      "entity_id",
+      "actor_id",
+      "occurred_at",
+      "actor",
+      "trace_id",
+      "request_id",
+      "resource",
+      "payload"
+    ],
+    "properties": {
+      "schema_version": { "type": "string" },
+      "event_id": { "type": "string", "format": "uuid" },
+      "event_type": { "type": "string" },
+      "tenant_id": { "type": "string", "format": "uuid" },
+      "entity_id": { "type": "string", "format": "uuid" },
+      "actor_id": { "type": "string", "format": "uuid" },
+      "occurred_at": { "type": "string" },
+      "actor": {
+        "type": "object",
+        "required": ["type", "id"],
+        "properties": {
+          "type": { "type": "string" },
+          "id": { "type": "string" }
+        }
+      },
+      "trace_id": { "type": "string" },
+      "request_id": { "type": "string" },
+      "resource": {
+        "type": "object",
+        "required": ["type", "id"],
+        "properties": {
+          "type": { "type": "string" },
+          "id": { "type": "string" },
+          "row_version": { "type": "integer" }
+        }
+      },
+      "payload": { "type": "object" }
+    }
+  }
+}
