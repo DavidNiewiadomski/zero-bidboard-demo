@@ -15,7 +15,7 @@ CORE_EVENT_TYPES = frozenset(
         "bid.submitted",
         "bid.awarded",
         "bid.closed",
-    }
+    },
 )
 
 # Extension catalog (BB-018 lifecycle gates); validated like core but not in the §13.1 bootstrap nine.
